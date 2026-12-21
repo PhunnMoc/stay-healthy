@@ -80,4 +80,5 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.play.services.wearable)
+    testImplementation(libs.junit)
 }
