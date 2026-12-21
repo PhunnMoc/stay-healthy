@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isGroupMember(groupId) {
+      return isSignedIn()
+        && groupId is string
+        && groupId.size() > 0
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(groupId)).data.memberIds;
+    }
+
+    // Users: owner reads/writes own profile; squad members can read basic profiles in same group.
+    match /users/{userId} {
+      allow read: if isOwner(userId)
+        || (resource.data.groupId != null && isGroupMember(resource.data.groupId));
+      allow create, update: if isOwner(userId);
+      allow delete: if false;
+    }
+
+    // Squad Groups (max 10 members in Phase 1).
+    match /groups/{groupId} {
+      // Allow signed-in lookup by inviteCode (query constrained client-side) or member read.
+      allow read: if isSignedIn();
+
+      allow create: if isSignedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid];
+
+      allow update: if isSignedIn() && (
+        // Owner manages group metadata
+        resource.data.ownerId == request.auth.uid
+        // Or a member joins/leaves by modifying only memberIds with their own uid (max 10 members)
+        || (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
+          && request.resource.data.memberIds.size() <= 10
+          && (
+            (
+              !(request.auth.uid in resource.data.memberIds)
+              && request.auth.uid in request.resource.data.memberIds
+              && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+            )
+            || (
+              request.auth.uid in resource.data.memberIds
+              && !(request.auth.uid in request.resource.data.memberIds)
+              && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+            )
+          )
+        )
+      );
+
+      allow delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // Workout plans are private to their owner.
+    match /workout_plans/{planId} {
+      allow read: if isOwner(resource.data.userId);
+      allow create: if isOwner(request.resource.data.userId);
+      allow update, delete: if isOwner(resource.data.userId)
+        && (request.method == 'delete' || request.resource.data.userId == resource.data.userId);
+    }
+
+    // Workout logs (doc ID = sessionId for idempotent watch sync).
+    match /workout_logs/{sessionId} {
+      allow read: if isOwner(resource.data.userId)
+        || (resource.data.groupId != null && isGroupMember(resource.data.groupId));
+      allow create: if isOwner(request.resource.data.userId)
+        && request.resource.data.sessionId == sessionId;
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+
+    // Meal logs.
+    match /meal_logs/{mealId} {
+      allow read: if isOwner(resource.data.userId)
+        || (resource.data.groupId != null && isGroupMember(resource.data.groupId));
+      allow create: if isOwner(request.resource.data.userId);
+      allow update, delete: if isOwner(resource.data.userId);
+    }
+
+    // Aggregated daily summaries ({userId}_{YYYY-MM-DD}) powering Squad Kiểu 3 leaderboard.
+    match /daily_summaries/{summaryId} {
+      allow read: if isOwner(resource.data.userId)
+        || (resource.data.groupId != null && isGroupMember(resource.data.groupId));
+      allow create, update: if isOwner(request.resource.data.userId)
+        && summaryId == request.resource.data.userId + '_' + request.resource.data.date;
+      allow delete: if isOwner(resource.data.userId);
+    }
+  }
+}

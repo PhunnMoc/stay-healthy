@@ -1,0 +1,32 @@
+# Gradle & Android Studio
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+captures/
+.externalNativeBuild/
+
+# Signing & Firebase secrets (NEVER commit shared keystore or production config)
+*.keystore
+*.jks
+keystore.properties
+android-project/app/google-services.json
+firebase/.firebase/
+
+# Huawei DevEco Studio / Lite Wearable
+huawei-watch/.hvigor/
+huawei-watch/.idea/
+huawei-watch/build/
+huawei-watch/oh_modules/
+huawei-watch/node_modules/
+huawei-watch/entry/build/
+*.p7b
+*.cer
+*.p12
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log
