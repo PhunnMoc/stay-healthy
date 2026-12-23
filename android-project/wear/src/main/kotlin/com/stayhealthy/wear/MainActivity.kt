@@ -1,83 +1,95 @@
 package com.stayhealthy.wear
 
-import android.content.Intent
+import android.content.Context
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.wear.compose.material.Button
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material.MaterialTheme
-import androidx.wear.compose.material.Text
+import com.stayhealthy.shared.SyncJson
 import com.stayhealthy.wear.service.WorkoutTimerService
+import com.stayhealthy.wear.session.WorkoutSessionState
 import com.stayhealthy.wear.sync.LocalWatchPlanStore
+import com.stayhealthy.wear.ui.GuidedPlayerActions
+import com.stayhealthy.wear.ui.GuidedPlayerApp
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                WearStarterScreen()
+                GuidedPlayerRoute()
             }
         }
+    }
+
+    /** Hardware stem buttons finish the current REP set, so sweaty fingers don't need the screen. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (event.repeatCount == 0 &&
+            keyCode in STEM_KEYS &&
+            WorkoutTimerService.sessionState.value is WorkoutSessionState.WorkingRep
+        ) {
+            sendCommand(this, WorkoutTimerService.ACTION_COMPLETE_REP_SET)
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    private companion object {
+        val STEM_KEYS = setOf(
+            KeyEvent.KEYCODE_STEM_PRIMARY,
+            KeyEvent.KEYCODE_STEM_1,
+            KeyEvent.KEYCODE_STEM_2,
+            KeyEvent.KEYCODE_STEM_3,
+        )
     }
 }
 
 @Composable
-private fun WearStarterScreen() {
+private fun GuidedPlayerRoute() {
     val context = LocalContext.current
-    val plan = remember(context) { LocalWatchPlanStore(context).loadLatestPlan() }
-    val remainingSec by WorkoutTimerService.remainingSeconds.collectAsState()
-    val isRunning by WorkoutTimerService.isRunning.collectAsState()
+    val store = remember(context) { LocalWatchPlanStore(context) }
+    var plan by remember { mutableStateOf(store.loadLatestPlan()) }
+    val sessionState by WorkoutTimerService.sessionState.collectAsStateWithLifecycle()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-    ) {
-        Text(
-            text = plan?.planName ?: "Chưa có giáo án",
-            style = MaterialTheme.typography.title3,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = if (isRunning) "${remainingSec}s" else "${plan?.exercises?.size ?: 0} bài tập",
-            style = MaterialTheme.typography.display2,
-            textAlign = TextAlign.Center,
-        )
-        Button(
-            onClick = {
-                val intent = Intent(context, WorkoutTimerService::class.java).apply {
-                    if (isRunning) {
-                        action = WorkoutTimerService.ACTION_STOP
-                    } else {
-                        action = WorkoutTimerService.ACTION_START_COUNTDOWN
-                        putExtra(WorkoutTimerService.EXTRA_DURATION_SEC, 10)
-                        putExtra(WorkoutTimerService.EXTRA_LABEL, plan?.planName ?: "Test Timer")
-                    }
-                }
-                if (isRunning) {
-                    context.startService(intent)
-                } else {
-                    ContextCompat.startForegroundService(context, intent)
+    // Pick up a plan pushed from the phone while the app was in the background.
+    LifecycleResumeEffect(store) {
+        plan = store.loadLatestPlan()
+        onPauseOrDispose { }
+    }
+
+    val actions = remember(context) {
+        GuidedPlayerActions(
+            onStart = {
+                store.loadLatestPlan()?.let {
+                    ContextCompat.startForegroundService(
+                        context,
+                        WorkoutTimerService.startWorkoutIntent(context, SyncJson.encodePlan(it)),
+                    )
                 }
             },
-        ) {
-            Text(if (isRunning) "Dừng" else "Test 10s")
-        }
+            onCompleteRepSet = { sendCommand(context, WorkoutTimerService.ACTION_COMPLETE_REP_SET) },
+            onAddRest = { sendCommand(context, WorkoutTimerService.ACTION_ADD_REST_SECONDS, deltaSec = 15) },
+            onSkipRest = { sendCommand(context, WorkoutTimerService.ACTION_SKIP_REST) },
+            onNextExercise = { sendCommand(context, WorkoutTimerService.ACTION_NEXT_EXERCISE) },
+            onPreviousExercise = { sendCommand(context, WorkoutTimerService.ACTION_PREVIOUS_EXERCISE) },
+            onAbort = { sendCommand(context, WorkoutTimerService.ACTION_ABORT_WORKOUT) },
+            onReset = { sendCommand(context, WorkoutTimerService.ACTION_RESET) },
+        )
     }
+
+    GuidedPlayerApp(state = sessionState, plan = plan, actions = actions)
+}
+
+private fun sendCommand(context: Context, action: String, deltaSec: Int? = null) {
+    context.startService(WorkoutTimerService.commandIntent(context, action, deltaSec))
 }

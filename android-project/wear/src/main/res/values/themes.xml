@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Horizontal swipes switch exercises in the Guided Player, so the system
+      swipe-to-dismiss gesture is disabled. Users leave via the stop flow or the
+      hardware back button.
+    -->
+    <style name="Theme.StayHealthy.Wear" parent="@android:style/Theme.DeviceDefault">
+        <item name="android:windowSwipeToDismiss">false</item>
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>
