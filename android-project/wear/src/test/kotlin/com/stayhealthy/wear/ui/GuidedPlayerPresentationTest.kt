@@ -56,4 +56,31 @@ class GuidedPlayerPresentationTest {
         assertEquals("1:02:03", GuidedPlayerPresentation.durationLabel(3723))
         assertEquals("0:00", GuidedPlayerPresentation.durationLabel(-1))
     }
+
+    @Test
+    fun workoutProgressFractionAndSetStatusesReflectCurrentPosition() {
+        assertEquals(0f, GuidedPlayerPresentation.workoutProgressFraction(0, 7), 0.0001f)
+        assertEquals(0.5f, GuidedPlayerPresentation.workoutProgressFraction(3, 6), 0.0001f)
+        assertEquals(1f, GuidedPlayerPresentation.workoutProgressFraction(9, 6), 0.0001f)
+        assertEquals(0f, GuidedPlayerPresentation.workoutProgressFraction(2, 0), 0.0001f)
+
+        assertEquals(
+            listOf(SetStepStatus.CURRENT, SetStepStatus.UPCOMING, SetStepStatus.UPCOMING),
+            GuidedPlayerPresentation.setStatuses(currentSet = 1, totalSetsOfExercise = 3),
+        )
+        assertEquals(
+            listOf(SetStepStatus.COMPLETED, SetStepStatus.CURRENT, SetStepStatus.UPCOMING),
+            GuidedPlayerPresentation.setStatuses(currentSet = 2, totalSetsOfExercise = 3),
+        )
+        assertEquals(
+            listOf(SetStepStatus.COMPLETED, SetStepStatus.COMPLETED, SetStepStatus.CURRENT),
+            GuidedPlayerPresentation.setStatuses(currentSet = 3, totalSetsOfExercise = 3),
+        )
+        assertEquals(emptyList<SetStepStatus>(), GuidedPlayerPresentation.setStatuses(1, 0))
+
+        val bench = ExerciseItem("e1", "Bench Press", ExerciseType.REP, sets = 3, targetReps = 10)
+        assertEquals("Hiệp 2/3 · 10 reps", GuidedPlayerPresentation.repSetSummary(2, 3, bench))
+        val freeRep = ExerciseItem("e2", "Pull-Up", ExerciseType.REP, sets = 3, targetReps = null)
+        assertEquals("Hiệp 1/3", GuidedPlayerPresentation.repSetSummary(1, 3, freeRep))
+    }
 }

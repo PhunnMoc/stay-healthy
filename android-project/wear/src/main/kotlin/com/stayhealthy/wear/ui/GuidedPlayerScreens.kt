@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -170,13 +175,27 @@ private fun WorkingTimeScreen(state: WorkoutSessionState.WorkingTime, onRequestS
         color = Accent,
     )
     Column(
-        modifier = Modifier.padding(horizontal = 28.dp),
+        modifier = Modifier.padding(horizontal = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SmallText(GuidedPlayerPresentation.exercisePosition(state.exerciseIndex, state.totalExercises))
-        BigText(state.exercise.name, size = 18.sp, maxLines = 2)
-        SmallText(GuidedPlayerPresentation.setLabel(state.currentSet, state.exercise.sets), color = Accent)
-        BigText(OngoingStatusFormatter.formatClock(state.remainingSec), size = 44.sp)
+        ExerciseDots(
+            activeIndex = state.exerciseIndex,
+            totalExercises = state.totalExercises,
+            accentColor = Accent,
+        )
+        Spacer(Modifier.height(3.dp))
+        SmallText(
+            "${GuidedPlayerPresentation.exercisePosition(state.exerciseIndex, state.totalExercises)} · " +
+                GuidedPlayerPresentation.setLabel(state.currentSet, state.exercise.sets),
+        )
+        BigText(state.exercise.name, size = 18.sp, maxLines = 1)
+        Spacer(Modifier.height(4.dp))
+        SegmentedSetBar(
+            currentSet = state.currentSet,
+            totalSets = state.exercise.sets,
+            accentColor = Accent,
+        )
+        BigText(OngoingStatusFormatter.formatClock(state.remainingSec), size = 40.sp)
         StopChip(onClick = onRequestStop)
     }
 }
@@ -187,6 +206,10 @@ private fun WorkingRepScreen(
     onCompleteSet: () -> Unit,
     onRequestStop: () -> Unit,
 ) {
+    CountdownRing(
+        fraction = GuidedPlayerPresentation.workoutProgressFraction(state.completedSets, state.totalSets),
+        color = Accent.copy(alpha = 0.7f),
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -194,17 +217,33 @@ private fun WorkingRepScreen(
         contentAlignment = Alignment.Center,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 28.dp),
+            modifier = Modifier.padding(horizontal = 26.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SmallText(GuidedPlayerPresentation.exercisePosition(state.exerciseIndex, state.totalExercises))
+            ExerciseDots(
+                activeIndex = state.exerciseIndex,
+                totalExercises = state.totalExercises,
+                accentColor = Accent,
+            )
+            Spacer(Modifier.height(3.dp))
+            SmallText(
+                "${GuidedPlayerPresentation.exercisePosition(state.exerciseIndex, state.totalExercises)} · " +
+                    GuidedPlayerPresentation.setsSummary(state.completedSets, state.totalSets),
+            )
+            Spacer(Modifier.height(2.dp))
             BigText(state.exercise.name, size = 20.sp, maxLines = 2)
+            Spacer(Modifier.height(6.dp))
+            SegmentedSetBar(
+                currentSet = state.currentSet,
+                totalSets = state.exercise.sets,
+                accentColor = Accent,
+            )
+            Spacer(Modifier.height(4.dp))
             BigText(
-                GuidedPlayerPresentation.setLabel(state.currentSet, state.exercise.sets),
-                size = 26.sp,
+                GuidedPlayerPresentation.repSetSummary(state.currentSet, state.exercise.sets, state.exercise),
+                size = 16.sp,
                 color = Accent,
             )
-            GuidedPlayerPresentation.repTarget(state.exercise)?.let { SmallText(it) }
             Spacer(Modifier.height(4.dp))
             SmallText("Chạm màn hình khi xong hiệp")
             StopChip(onClick = onRequestStop)
@@ -223,16 +262,30 @@ private fun RestingScreen(
         color = RestAccent,
     )
     Column(
-        modifier = Modifier.padding(horizontal = 26.dp),
+        modifier = Modifier.padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        SmallText("NGHỈ", color = RestAccent)
-        BigText(OngoingStatusFormatter.formatClock(state.remainingSec), size = 40.sp)
-        SmallText(GuidedPlayerPresentation.nextUpLabel(state.nextExercise, state.nextSet), maxLines = 2)
-        Spacer(Modifier.height(8.dp))
+        ExerciseDots(
+            activeIndex = state.nextExerciseIndex,
+            totalExercises = state.totalExercises,
+            accentColor = RestAccent,
+        )
+        Spacer(Modifier.height(3.dp))
+        SmallText(
+            "NGHỈ · ${GuidedPlayerPresentation.setsSummary(state.completedSets, state.totalSets)}",
+            color = RestAccent,
+        )
+        Spacer(Modifier.height(3.dp))
+        OverallProgressBar(
+            fraction = GuidedPlayerPresentation.workoutProgressFraction(state.completedSets, state.totalSets),
+            color = Accent,
+        )
+        BigText(OngoingStatusFormatter.formatClock(state.remainingSec), size = 36.sp)
+        SmallText(GuidedPlayerPresentation.nextUpLabel(state.nextExercise, state.nextSet), maxLines = 1)
+        Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            RoundButton(label = "+15s", onClick = onAddRest, primary = false)
-            RoundButton(label = "Bỏ qua", onClick = onSkipRest, primary = true)
+            RoundButton(label = "+15s", onClick = onAddRest, primary = false, size = 54.dp)
+            RoundButton(label = "Bỏ qua", onClick = onSkipRest, primary = true, size = 54.dp)
         }
     }
 }
@@ -278,8 +331,88 @@ private fun CountdownRing(fraction: Float, color: Color) {
             .padding(4.dp),
         indicatorColor = color,
         trackColor = Color(0xFF262626),
-        strokeWidth = 6.dp,
+        strokeWidth = 5.dp,
     )
+}
+
+/**
+ * Top exercise indicator: pill/dot row for <= 8 exercises (active exercise stretched into a pill),
+ * or compact bar when a plan has many exercises so it never clips on the round top curve.
+ */
+@Composable
+private fun ExerciseDots(activeIndex: Int, totalExercises: Int, accentColor: Color) {
+    if (totalExercises <= 1) return
+    if (totalExercises <= 8) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            for (i in 0 until totalExercises) {
+                val isActive = i == activeIndex
+                Box(
+                    modifier = Modifier
+                        .width(if (isActive) 14.dp else 5.dp)
+                        .height(5.dp)
+                        .clip(if (isActive) RoundedCornerShape(50) else CircleShape)
+                        .background(if (isActive) accentColor else Color(0xFF4A4A4A)),
+                )
+            }
+        }
+    } else {
+        val fraction = ((activeIndex + 1).toFloat() / totalExercises).coerceIn(0f, 1f)
+        OverallProgressBar(fraction = fraction, color = accentColor)
+    }
+}
+
+/** Segmented set bar: completed = accent, current = bright white, upcoming = dark track. */
+@Composable
+private fun SegmentedSetBar(currentSet: Int, totalSets: Int, accentColor: Color) {
+    val statuses = GuidedPlayerPresentation.setStatuses(currentSet, totalSets)
+    if (statuses.isEmpty()) return
+    Row(
+        modifier = Modifier
+            .width(116.dp)
+            .height(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        for (status in statuses) {
+            val segmentColor = when (status) {
+                SetStepStatus.COMPLETED -> accentColor
+                SetStepStatus.CURRENT -> Color.White
+                SetStepStatus.UPCOMING -> Color(0xFF333333)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(segmentColor),
+            )
+        }
+    }
+}
+
+/** Compact linear progress bar for overall workout progress (`completedSets / totalSets`). */
+@Composable
+private fun OverallProgressBar(fraction: Float, color: Color) {
+    val clamped = fraction.coerceIn(0f, 1f)
+    Box(
+        modifier = Modifier
+            .width(84.dp)
+            .height(4.dp)
+            .clip(RoundedCornerShape(50))
+            .background(Color(0xFF2E2E2E)),
+    ) {
+        if (clamped > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(clamped)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(color),
+            )
+        }
+    }
 }
 
 @Composable

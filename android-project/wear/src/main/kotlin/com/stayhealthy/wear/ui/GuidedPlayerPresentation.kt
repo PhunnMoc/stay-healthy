@@ -5,13 +5,42 @@ import com.stayhealthy.shared.WorkoutPlanPayload
 import com.stayhealthy.shared.WorkoutStatus
 import com.stayhealthy.wear.session.OngoingStatusFormatter
 
+enum class SetStepStatus {
+    COMPLETED,
+    CURRENT,
+    UPCOMING,
+}
+
 /** Pure display helpers for the Guided Player, kept out of Composables so they are unit-testable. */
 object GuidedPlayerPresentation {
     /** Fraction of the countdown still remaining, for the ring around the round screen. */
     fun remainingFraction(remainingSec: Int, totalSec: Int): Float =
         if (totalSec <= 0) 0f else (remainingSec.toFloat() / totalSec).coerceIn(0f, 1f)
 
+    /** Overall workout completion fraction (`completedSets / totalSets`) clamped to `[0, 1]`. */
+    fun workoutProgressFraction(completedSets: Int, totalSets: Int): Float =
+        if (totalSets <= 0) 0f else (completedSets.toFloat() / totalSets).coerceIn(0f, 1f)
+
+    /** Per-set statuses for the segmented progress bar of the current exercise (1-based [currentSet]). */
+    fun setStatuses(currentSet: Int, totalSetsOfExercise: Int): List<SetStepStatus> {
+        val count = totalSetsOfExercise.coerceAtLeast(0)
+        val activeIndex = (currentSet - 1).coerceIn(0, count)
+        return List(count) { idx ->
+            when {
+                idx < activeIndex -> SetStepStatus.COMPLETED
+                idx == activeIndex -> SetStepStatus.CURRENT
+                else -> SetStepStatus.UPCOMING
+            }
+        }
+    }
+
     fun setLabel(currentSet: Int, totalSetsOfExercise: Int): String = "Hiệp $currentSet/$totalSetsOfExercise"
+
+    fun repSetSummary(currentSet: Int, totalSetsOfExercise: Int, exercise: ExerciseItem): String {
+        val base = setLabel(currentSet, totalSetsOfExercise)
+        val reps = repTarget(exercise)
+        return if (reps != null) "$base · $reps" else base
+    }
 
     fun exercisePosition(index: Int, totalExercises: Int): String = "Bài ${index + 1}/$totalExercises"
 
