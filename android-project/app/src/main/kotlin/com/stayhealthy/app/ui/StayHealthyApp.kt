@@ -120,6 +120,7 @@ fun StayHealthyApp(modifier: Modifier = Modifier) {
         ProfileScreen(
             userId = currentUser.uid,
             userEmail = currentUser.email,
+            initialDisplayName = currentUser.displayName,
             existingProfile = activeProfile,
             isOnboarding = activeProfile == null,
             profileRepository = profileRepository,

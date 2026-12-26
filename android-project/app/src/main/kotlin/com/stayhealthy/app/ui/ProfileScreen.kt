@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 fun ProfileScreen(
     userId: String,
     userEmail: String?,
+    initialDisplayName: String? = null,
     existingProfile: UserProfile?,
     isOnboarding: Boolean,
     profileRepository: UserProfileRepository,
@@ -69,6 +70,7 @@ fun ProfileScreen(
     var displayName by remember(existingProfile) {
         mutableStateOf(
             existingProfile?.displayName
+                ?: initialDisplayName?.takeIf { it.isNotBlank() }
                 ?: userEmail?.substringBefore("@").orEmpty(),
         )
     }
