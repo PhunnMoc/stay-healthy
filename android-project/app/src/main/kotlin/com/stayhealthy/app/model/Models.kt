@@ -66,3 +66,17 @@ data class DailySummary(
     val proteinTarget: Int = DEFAULT_DAILY_PROTEIN_TARGET,
     val updatedAt: Long = 0L,
 )
+
+data class WorkoutLog(
+    val sessionId: String,
+    val planId: String,
+    val planName: String,
+    val source: String,
+    val status: String,
+    val date: String,
+    val startedAt: Long,
+    val completedAt: Long,
+    val totalDurationSec: Int,
+    val completedSets: Int,
+    val totalSets: Int,
+)

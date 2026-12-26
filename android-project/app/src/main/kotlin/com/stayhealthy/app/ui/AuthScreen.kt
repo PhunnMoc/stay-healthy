@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -20,6 +22,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.stayhealthy.app.domain.ProfileValidator
 import com.stayhealthy.app.services.AuthRepository
+import com.stayhealthy.app.ui.theme.StayHealthyColors
 import kotlinx.coroutines.launch
 
 @Composable
@@ -49,154 +53,208 @@ fun AuthScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Center,
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            Spacer(modifier = Modifier.height(8.dp))
+
             Text(
-                text = "Stay Healthy",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.Bold,
+                text = "stayHealthy",
+                style = MaterialTheme.typography.displaySmall,
                 color = MaterialTheme.colorScheme.primary,
             )
-            Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Theo dõi tập luyện Gym, Dinh dưỡng 1 chạm & Squad Đua kỷ luật",
+                text = "Tập luyện rảnh tay trên đồng hồ, quét dinh dưỡng 1 chạm & đua kỷ luật cùng nhóm.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = !isRegisterMode,
-                    onClick = {
-                        isRegisterMode = false
-                        errorMessage = null
-                    },
-                    label = { Text("Đăng nhập") },
-                )
-                FilterChip(
-                    selected = isRegisterMode,
-                    onClick = {
-                        isRegisterMode = true
-                        errorMessage = null
-                    },
-                    label = { Text("Đăng ký") },
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = email,
-                onValueChange = {
-                    email = it
-                    errorMessage = null
-                },
-                label = { Text("Email") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            // 2-step onboarding indicator matching Stitch "Android — Đăng nhập & Tham gia nhóm"
+            Row(
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading,
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            OutlinedTextField(
-                value = password,
-                onValueChange = {
-                    password = it
-                    errorMessage = null
-                },
-                label = { Text("Mật khẩu (ít nhất 6 ký tự)") },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isLoading,
-            )
-
-            if (isRegisterMode) {
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = confirmPassword,
-                    onValueChange = {
-                        confirmPassword = it
-                        errorMessage = null
-                    },
-                    label = { Text("Xác nhận mật khẩu") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !isLoading,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StepBadge(
+                    label = "1. Đăng nhập",
+                    active = true,
+                    modifier = Modifier.weight(1f),
+                )
+                StepBadge(
+                    label = "2. Hồ sơ & Nhóm",
+                    active = false,
+                    modifier = Modifier.weight(1f),
                 )
             }
 
-            if (errorMessage != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(
-                        text = errorMessage.orEmpty(),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(12.dp),
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            Button(
-                onClick = {
-                    val validation = ProfileValidator.validateAuthInput(email, password)
-                    if (!validation.isValid) {
-                        errorMessage = validation.errorMessage
-                        return@Button
-                    }
-                    if (isRegisterMode && password != confirmPassword) {
-                        errorMessage = "Mật khẩu xác nhận không khớp."
-                        return@Button
-                    }
-                    scope.launch {
-                        isLoading = true
-                        errorMessage = null
-                        val result = if (isRegisterMode) {
-                            authRepository.signUp(email, password)
-                        } else {
-                            authRepository.signIn(email, password)
-                        }
-                        isLoading = false
-                        result.onFailure { err ->
-                            errorMessage = err.message ?: "Có lỗi xảy ra, vui lòng thử lại."
-                        }
-                    }
-                },
-                enabled = !isLoading,
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = StayHealthyColors.SurfaceContainerLowest),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !isRegisterMode,
+                            onClick = {
+                                isRegisterMode = false
+                                errorMessage = null
+                            },
+                            shape = CircleShape,
+                            label = { Text("Đăng nhập") },
+                        )
+                        FilterChip(
+                            selected = isRegisterMode,
+                            onClick = {
+                                isRegisterMode = true
+                                errorMessage = null
+                            },
+                            shape = CircleShape,
+                            label = { Text("Đăng ký mới") },
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = {
+                            email = it
+                            errorMessage = null
+                        },
+                        label = { Text("Email") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading,
                     )
-                } else {
-                    Text(if (isRegisterMode) "Tạo tài khoản" else "Đăng nhập")
+
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            errorMessage = null
+                        },
+                        label = { Text("Mật khẩu (tối thiểu 6 ký tự)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isLoading,
+                    )
+
+                    if (isRegisterMode) {
+                        OutlinedTextField(
+                            value = confirmPassword,
+                            onValueChange = {
+                                confirmPassword = it
+                                errorMessage = null
+                            },
+                            label = { Text("Xác nhận mật khẩu") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !isLoading,
+                        )
+                    }
+
+                    if (errorMessage != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = errorMessage.orEmpty(),
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Button(
+                        onClick = {
+                            val validation = ProfileValidator.validateAuthInput(email, password)
+                            if (!validation.isValid) {
+                                errorMessage = validation.errorMessage
+                                return@Button
+                            }
+                            if (isRegisterMode && password != confirmPassword) {
+                                errorMessage = "Mật khẩu xác nhận không khớp."
+                                return@Button
+                            }
+                            scope.launch {
+                                isLoading = true
+                                errorMessage = null
+                                val result = if (isRegisterMode) {
+                                    authRepository.signUp(email, password)
+                                } else {
+                                    authRepository.signIn(email, password)
+                                }
+                                isLoading = false
+                                result.onFailure { err ->
+                                    errorMessage = err.message ?: "Có lỗi xảy ra, vui lòng thử lại."
+                                }
+                            }
+                        },
+                        enabled = !isLoading,
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp),
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        } else {
+                            Text(
+                                text = if (isRegisterMode) "Tạo tài khoản & Tiếp tục" else "Đăng nhập & Tiếp tục",
+                                style = MaterialTheme.typography.labelLarge,
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun StepBadge(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        shape = CircleShape,
+        color = if (active) MaterialTheme.colorScheme.surfaceVariant else StayHealthyColors.SurfaceContainerLow,
+        modifier = modifier,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+        )
     }
 }

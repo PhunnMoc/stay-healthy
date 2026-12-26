@@ -2,6 +2,7 @@ package com.stayhealthy.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -20,9 +23,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +47,7 @@ import com.stayhealthy.app.model.DEFAULT_WEEKLY_WORKOUT_TARGET
 import com.stayhealthy.app.model.UserProfile
 import com.stayhealthy.app.services.SharedGemConfig
 import com.stayhealthy.app.services.UserProfileRepository
+import com.stayhealthy.app.ui.theme.StayHealthyColors
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -87,10 +93,17 @@ fun ProfileScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                ),
                 title = {
-                    Text(if (isOnboarding) "Thiết lập Hồ sơ & Mục tiêu" else "Hồ sơ & Mục tiêu")
+                    Text(
+                        text = if (isOnboarding) "Thiết lập Hồ sơ" else "Hồ sơ & Mục tiêu",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
                 },
                 navigationIcon = {
                     if (!isOnboarding && onBack != null) {
@@ -107,106 +120,138 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (!userEmail.isNullOrBlank()) {
-                Text(
-                    text = "Tài khoản: $userEmail",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            OutlinedTextField(
-                value = displayName,
-                onValueChange = {
-                    displayName = it
-                    errorMessage = null
-                },
-                label = { Text("Tên hiển thị") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isSaving,
-            )
-
-            OutlinedTextField(
-                value = calorieTargetText,
-                onValueChange = {
-                    calorieTargetText = it.filter(Char::isDigit)
-                    errorMessage = null
-                },
-                label = { Text("Mục tiêu Calo mỗi ngày (kcal)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isSaving,
-            )
-
-            OutlinedTextField(
-                value = proteinTargetText,
-                onValueChange = {
-                    proteinTargetText = it.filter(Char::isDigit)
-                    errorMessage = null
-                },
-                label = { Text("Mục tiêu Protein mỗi ngày (g)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isSaving,
-            )
-
-            OutlinedTextField(
-                value = weeklyWorkoutTargetText,
-                onValueChange = {
-                    weeklyWorkoutTargetText = it.filter(Char::isDigit)
-                    errorMessage = null
-                },
-                label = { Text("Mục tiêu buổi tập/tuần (1–14)") },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isSaving,
-            )
-
-            OutlinedTextField(
-                value = timezone,
-                onValueChange = {
-                    timezone = it
-                    errorMessage = null
-                },
-                label = { Text("Múi giờ (mặc định Asia/Ho_Chi_Minh)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isSaving,
-            )
-
-            OutlinedTextField(
-                value = sharedGemUrl,
-                onValueChange = { sharedGemUrl = it },
-                label = { Text("Shared Gem URL (Gemini cho tab Dinh dưỡng)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !isSaving,
-            )
-
-            if (errorMessage != null) {
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                    ),
+            if (isOnboarding) {
+                Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = errorMessage.orEmpty(),
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(12.dp),
-                    )
+                    StepBadge(label = "1. Đăng nhập", active = false, modifier = Modifier.weight(1f))
+                    StepBadge(label = "2. Hồ sơ & Nhóm", active = true, modifier = Modifier.weight(1f))
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = StayHealthyColors.SurfaceContainerLowest),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (!userEmail.isNullOrBlank()) {
+                        Text(
+                            text = "Tài khoản: $userEmail",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = displayName,
+                        onValueChange = {
+                            displayName = it
+                            errorMessage = null
+                        },
+                        label = { Text("Tên hiển thị") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isSaving,
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = calorieTargetText,
+                            onValueChange = {
+                                calorieTargetText = it.filter(Char::isDigit)
+                                errorMessage = null
+                            },
+                            label = { Text("Calo/ngày") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            enabled = !isSaving,
+                        )
+                        OutlinedTextField(
+                            value = proteinTargetText,
+                            onValueChange = {
+                                proteinTargetText = it.filter(Char::isDigit)
+                                errorMessage = null
+                            },
+                            label = { Text("Protein (g)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            enabled = !isSaving,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = weeklyWorkoutTargetText,
+                            onValueChange = {
+                                weeklyWorkoutTargetText = it.filter(Char::isDigit)
+                                errorMessage = null
+                            },
+                            label = { Text("Buổi/tuần (1–14)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.weight(1f),
+                            enabled = !isSaving,
+                        )
+                        OutlinedTextField(
+                            value = timezone,
+                            onValueChange = {
+                                timezone = it
+                                errorMessage = null
+                            },
+                            label = { Text("Múi giờ") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1.2f),
+                            enabled = !isSaving,
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = sharedGemUrl,
+                        onValueChange = { sharedGemUrl = it },
+                        label = { Text("Shared Gem URL (Gemini)") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !isSaving,
+                    )
+
+                    if (errorMessage != null) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = errorMessage.orEmpty(),
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(12.dp),
+                            )
+                        }
+                    }
+                }
+            }
 
             Button(
                 onClick = {
@@ -243,7 +288,10 @@ fun ProfileScreen(
                     }
                 },
                 enabled = !isSaving,
-                modifier = Modifier.fillMaxWidth(),
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
             ) {
                 if (isSaving) {
                     CircularProgressIndicator(
@@ -252,17 +300,22 @@ fun ProfileScreen(
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 } else {
-                    Text(if (isOnboarding) "Lưu & Bắt đầu" else "Lưu thay đổi")
+                    Text(if (isOnboarding) "Lưu & Vào Trang chủ" else "Lưu thay đổi")
                 }
             }
 
             OutlinedButton(
                 onClick = onSignOut,
                 enabled = !isSaving,
-                modifier = Modifier.fillMaxWidth(),
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
             ) {
-                Text("Đăng xuất")
+                Text("Đăng xuất", color = MaterialTheme.colorScheme.error)
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

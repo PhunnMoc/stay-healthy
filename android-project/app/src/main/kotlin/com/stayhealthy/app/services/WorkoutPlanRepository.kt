@@ -7,6 +7,7 @@ import com.stayhealthy.app.domain.DateTimeUtils
 import com.stayhealthy.app.domain.WorkoutPlanLogic
 import com.stayhealthy.app.model.DailySummary
 import com.stayhealthy.app.model.UserProfile
+import com.stayhealthy.app.model.WorkoutLog
 import com.stayhealthy.app.model.WorkoutPlan
 import com.stayhealthy.shared.ExerciseItem
 import com.stayhealthy.shared.ExerciseType
@@ -169,6 +170,42 @@ class WorkoutPlanRepository(
             }
             true
         }.await()
+    }
+
+    fun observeWorkoutLogs(userId: String, limit: Long = 30): Flow<List<WorkoutLog>> = callbackFlow {
+        val registration = logsCollection
+            .whereEqualTo("userId", userId)
+            .orderBy("startedAt", Query.Direction.DESCENDING)
+            .limit(limit)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                val logs = snapshot?.documents
+                    ?.mapNotNull { it.toWorkoutLog() }
+                    .orEmpty()
+                trySend(logs)
+            }
+        awaitClose { registration.remove() }
+    }
+
+    private fun DocumentSnapshot.toWorkoutLog(): WorkoutLog? {
+        if (!exists()) return null
+        val planName = getString("planName") ?: return null
+        return WorkoutLog(
+            sessionId = getString("sessionId") ?: id,
+            planId = getString("planId").orEmpty(),
+            planName = planName,
+            source = getString("source") ?: "PHONE",
+            status = getString("status") ?: "COMPLETED",
+            date = getString("date").orEmpty(),
+            startedAt = getLong("startedAt") ?: 0L,
+            completedAt = getLong("completedAt") ?: 0L,
+            totalDurationSec = getLong("totalDurationSec")?.toInt() ?: 0,
+            completedSets = getLong("completedSets")?.toInt() ?: 0,
+            totalSets = getLong("totalSets")?.toInt() ?: 0,
+        )
     }
 
     private fun DocumentSnapshot.toWorkoutPlan(): WorkoutPlan? {

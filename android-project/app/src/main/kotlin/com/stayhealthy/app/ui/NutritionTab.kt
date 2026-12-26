@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -20,7 +22,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -28,7 +30,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -51,6 +56,8 @@ import com.stayhealthy.app.model.UserProfile
 import com.stayhealthy.app.services.NutritionRepository
 import com.stayhealthy.app.services.SharedGemConfig
 import com.stayhealthy.app.services.SharedGemNutritionService
+import com.stayhealthy.app.ui.theme.MonoTypography
+import com.stayhealthy.app.ui.theme.StayHealthyColors
 import com.stayhealthy.shared.MacroParser
 import com.stayhealthy.shared.MealMacroInput
 import kotlinx.coroutines.flow.catch
@@ -102,144 +109,193 @@ fun NutritionTab(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (loadError != null) {
             item {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.errorContainer,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(
                         text = loadError.orEmpty(),
                         color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(12.dp),
                     )
                 }
             }
         }
 
-        // Daily Calorie & Macro Budget Card
+        // Stitch Hero Card: Ngân sách Calo hôm nay
         item {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = if (budget.isOverBudget) {
                         MaterialTheme.colorScheme.errorContainer
                     } else {
-                        MaterialTheme.colorScheme.primaryContainer
+                        StayHealthyColors.SurfaceContainerLowest
                     },
                 ),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
-                        text = "Hôm nay ($todayIso)",
-                        style = MaterialTheme.typography.labelLarge,
-                    )
-                    Text(
-                        text = if (budget.isOverBudget) {
-                            "Vượt ${budget.overBudgetCalories} kcal"
-                        } else {
-                            "Còn ${budget.remainingCalories} kcal"
-                        },
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (budget.isOverBudget) {
-                            MaterialTheme.colorScheme.onErrorContainer
-                        } else {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        },
-                    )
-                    Text(
-                        text = "Đã nạp: ${budget.consumedCalories} / ${budget.targetCalories} kcal",
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Protein: ${budget.proteinConsumed}g / ${budget.proteinTarget}g",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
+                            text = if (budget.isOverBudget) "Vượt ngân sách Calo" else "Ngân sách Calo còn lại",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (budget.isOverBudget) {
+                                MaterialTheme.colorScheme.onErrorContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
                         )
                         Text(
-                            text = "${budget.proteinPercent}%",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            text = todayIso,
+                            style = MonoTypography.small,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    LinearProgressIndicator(
-                        progress = { budget.proteinProgressFraction },
-                        modifier = Modifier.fillMaxWidth(),
+
+                    Text(
+                        text = if (budget.isOverBudget) {
+                            "Vượt ${formatKcal(budget.overBudgetCalories)} kcal"
+                        } else {
+                            "${formatKcal(budget.remainingCalories)} kcal"
+                        },
+                        style = MonoTypography.large,
+                        color = if (budget.isOverBudget) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
                     )
 
-                    Row(
+                    Text(
+                        text = "Đã nạp ${formatKcal(budget.consumedCalories)} / ${formatKcal(budget.targetCalories)} kcal",
+                        style = MonoTypography.small,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "Protein",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                text = "${budget.proteinConsumed}g / ${budget.proteinTarget}g (${budget.proteinPercent}%)",
+                                style = MonoTypography.small,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { budget.proteinProgressFraction },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(CircleShape),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = StayHealthyColors.SurfaceContainerLow,
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = StayHealthyColors.SurfaceContainerLow,
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text(
-                            text = "Carbs: ${budget.totalCarbs}g",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                        Text(
-                            text = "Fat: ${budget.totalFat}g",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(
+                                text = "Carbs: ${budget.totalCarbs}g",
+                                style = MonoTypography.small,
+                            )
+                            Text(
+                                text = "Fat: ${budget.totalFat}g",
+                                style = MonoTypography.small,
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // 1-tap Shared Gem + Clipboard + Manual actions
+        // Stitch Shared Gem 1-tap Card with stacked pill buttons (no clipping on 390dp)
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = {
-                        val gemService = SharedGemNutritionService(SharedGemConfig.getUrl(context))
-                        try {
-                            context.startActivity(gemService.buildOpenGemIntent())
-                        } catch (_: ActivityNotFoundException) {
-                            onShowMessage("Không tìm thấy ứng dụng Gemini hoặc trình duyệt. Bạn có thể bấm 'Nhập tay'.")
-                        } catch (err: Exception) {
-                            onShowMessage("Không mở được Shared Gem: ${err.message}")
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = StayHealthyColors.SurfaceContainerLowest),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("Quét bữa ăn (Mở Shared Gem)")
-                }
+                    Text(
+                        text = "Ước lượng nhanh bằng Gemini",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
                     Button(
+                        onClick = {
+                            val gemService = SharedGemNutritionService(SharedGemConfig.getUrl(context))
+                            try {
+                                context.startActivity(gemService.buildOpenGemIntent())
+                            } catch (_: ActivityNotFoundException) {
+                                onShowMessage("Không tìm thấy ứng dụng Gemini hoặc trình duyệt. Bạn có thể bấm 'Nhập tay'.")
+                            } catch (err: Exception) {
+                                onShowMessage("Không mở được Shared Gem: ${err.message}")
+                            }
+                        },
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                    ) {
+                        Text("1. Quét bữa ăn (Mở Shared Gem)")
+                    }
+
+                    FilledTonalButton(
                         onClick = {
                             val gemService = SharedGemNutritionService(SharedGemConfig.getUrl(context))
                             val parsed = gemService.readAndParseClipboard(context)
                             if (parsed == null) {
                                 onShowMessage(
-                                    "Clipboard rỗng hoặc chưa đúng định dạng MACRO|Tên món|P:..|C:..|F:.. Hãy copy kết quả từ Gemini hoặc bấm 'Nhập tay'.",
+                                    "Clipboard rỗng hoặc chưa đúng định dạng MACRO|Tên món|P:..|C:..|F:.. Hãy copy từ Gemini hoặc bấm 'Nhập tay'.",
                                 )
                             } else {
                                 pendingMealDraft = parsed
                                 showConfirmSheet = true
                             }
                         },
-                        modifier = Modifier.weight(1f),
+                        shape = CircleShape,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
                     ) {
-                        Text("Dán kết quả từ Gemini")
+                        Text("2. Dán kết quả từ Gemini")
                     }
 
-                    OutlinedButton(
+                    TextButton(
                         onClick = {
                             pendingMealDraft = MealMacroInput(
                                 mealName = "",
@@ -250,22 +306,19 @@ fun NutritionTab(
                             )
                             showConfirmSheet = true
                         },
-                        modifier = Modifier.weight(0.65f),
+                        modifier = Modifier.align(Alignment.CenterHorizontally),
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
-                        Text("Nhập tay")
+                        Text("Nhập tay dự phòng")
                     }
                 }
             }
         }
 
         item {
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Bữa ăn đã ghi nhận (${todayMeals.size})",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                text = "Đã nạp hôm nay (${todayMeals.size})",
+                style = MaterialTheme.typography.headlineSmall,
             )
         }
 
@@ -279,22 +332,25 @@ fun NutritionTab(
             }
         } else {
             items(todayMeals, key = { it.mealId }) { meal ->
-                Card(modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = StayHealthyColors.SurfaceContainerLowest),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = meal.mealName,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
+                                style = MaterialTheme.typography.titleMedium,
                             )
                             Text(
-                                text = "${meal.calories} kcal • P:${meal.protein}g  C:${meal.carbs}g  F:${meal.fat}g",
-                                style = MaterialTheme.typography.bodySmall,
+                                text = "${formatKcal(meal.calories)} kcal · P:${meal.protein}g  C:${meal.carbs}g  F:${meal.fat}g",
+                                style = MonoTypography.small,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -313,6 +369,8 @@ fun NutritionTab(
                 }
             }
         }
+
+        item { Spacer(modifier = Modifier.height(12.dp)) }
     }
 
     if (showConfirmSheet) {
@@ -320,6 +378,7 @@ fun NutritionTab(
         ModalBottomSheet(
             onDismissRequest = { showConfirmSheet = false },
             sheetState = sheetState,
+            containerColor = StayHealthyColors.SurfaceContainerLowest,
         ) {
             MealConfirmBottomSheetContent(
                 initialInput = pendingMealDraft,
@@ -331,7 +390,7 @@ fun NutritionTab(
                             mealInput = input,
                         ).onSuccess { saved ->
                             showConfirmSheet = false
-                            onShowMessage("Đã lưu '${saved.mealName}' (${saved.calories} kcal).")
+                            onShowMessage("Đã lưu '${saved.mealName}' (${formatKcal(saved.calories)} kcal).")
                         }.onFailure { err ->
                             onShowMessage(err.message ?: "Không thể lưu bữa ăn.")
                         }
@@ -374,8 +433,7 @@ private fun MealConfirmBottomSheetContent(
     ) {
         Text(
             text = "Xác nhận bữa ăn",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineSmall,
         )
 
         OutlinedTextField(
@@ -386,6 +444,7 @@ private fun MealConfirmBottomSheetContent(
             },
             label = { Text("Tên món ăn") },
             singleLine = true,
+            shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -398,6 +457,7 @@ private fun MealConfirmBottomSheetContent(
                 onValueChange = { proteinText = it.filter(Char::isDigit) },
                 label = { Text("Protein (g)") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
@@ -406,6 +466,7 @@ private fun MealConfirmBottomSheetContent(
                 onValueChange = { carbsText = it.filter(Char::isDigit) },
                 label = { Text("Carbs (g)") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
@@ -414,22 +475,36 @@ private fun MealConfirmBottomSheetContent(
                 onValueChange = { fatText = it.filter(Char::isDigit) },
                 label = { Text("Fat (g)") },
                 singleLine = true,
+                shape = RoundedCornerShape(12.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(
-                text = "Tổng Calo tự tính: $liveCalories kcal (P×4 + C×4 + F×9)",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.padding(12.dp),
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "Tổng Calo (P×4 + C×4 + F×9)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "${formatKcal(liveCalories)} kcal",
+                    style = MonoTypography.medium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
 
         if (errorMessage != null) {
@@ -446,6 +521,7 @@ private fun MealConfirmBottomSheetContent(
         ) {
             OutlinedButton(
                 onClick = onCancel,
+                shape = CircleShape,
                 modifier = Modifier.weight(1f),
             ) {
                 Text("Hủy")
@@ -466,9 +542,10 @@ private fun MealConfirmBottomSheetContent(
                         onConfirm(candidate)
                     }
                 },
+                shape = CircleShape,
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Lưu bữa ăn")
+                Text("Xác nhận lưu")
             }
         }
 
