@@ -1,0 +1,61 @@
+<div class="root" onswipe="onRootSwipe">
+    <!-- IDLE / HOME SCREEN -->
+    <div class="screen" if="{{ phase === 'IDLE' }}">
+        <text class="badge">STAY HEALTHY</text>
+        <text class="plan-title">{{ planName }}</text>
+        <text class="sub-text">{{ planMeta }}</text>
+        <input class="btn-primary" type="button" value="{{ hasPlan ? 'Bắt đầu' : 'Tập mẫu' }}" onclick="onStartWorkout" />
+        <text class="sync-text" if="{{ pendingCount > 0 }}">Chờ đồng bộ: {{ pendingCount }} buổi</text>
+        <input class="btn-ghost" type="button" value="Đồng bộ ngay" if="{{ pendingCount > 0 }}" onclick="onManualFlush" />
+    </div>
+
+    <!-- WORKING TIME SCREEN -->
+    <div class="screen" elif="{{ phase === 'WORKING_TIME' && !showAbortConfirm }}">
+        <text class="meta-top">{{ exerciseProgress }} · Hiệp {{ currentSet }}/{{ exerciseSets }}</text>
+        <text class="exercise-name">{{ exerciseName }}</text>
+        <text class="timer-huge">{{ clockText }}</text>
+        <text class="hint-text">Vuốt trái / phải đổi bài</text>
+        <input class="btn-danger-small" type="button" value="Dừng" onclick="onRequestAbort" />
+    </div>
+
+    <!-- WORKING REP SCREEN (tap anywhere to finish set) -->
+    <div class="screen" elif="{{ phase === 'WORKING_REP' && !showAbortConfirm }}" onclick="onCompleteRepSet">
+        <text class="meta-top">{{ exerciseProgress }} · Hiệp {{ currentSet }}/{{ exerciseSets }}</text>
+        <text class="exercise-name">{{ exerciseName }}</text>
+        <text class="rep-huge">{{ repTargetText }}</text>
+        <text class="tap-cta">CHẠM XONG HIỆP</text>
+        <input class="btn-danger-small" type="button" value="Dừng" onclick="onRequestAbort" />
+    </div>
+
+    <!-- RESTING SCREEN -->
+    <div class="screen" elif="{{ phase === 'RESTING' && !showAbortConfirm }}">
+        <text class="rest-badge">NGHỈ</text>
+        <text class="timer-huge-rest">{{ clockText }}</text>
+        <text class="next-text">Tiếp: {{ nextExerciseName }} ({{ nextSet }}/{{ nextExerciseSets }})</text>
+        <div class="row-actions">
+            <input class="btn-secondary" type="button" value="+15s" onclick="onAddRest" />
+            <input class="btn-primary-small" type="button" value="Bỏ qua" onclick="onSkipRest" />
+        </div>
+        <input class="btn-danger-small" type="button" value="Dừng" onclick="onRequestAbort" />
+    </div>
+
+    <!-- ABORT CONFIRMATION -->
+    <div class="screen" elif="{{ showAbortConfirm }}">
+        <text class="confirm-title">Dừng buổi tập?</text>
+        <text class="sub-text">Tiến độ đã tập vẫn được lưu</text>
+        <div class="row-actions">
+            <input class="btn-secondary" type="button" value="Tiếp tục" onclick="onCancelAbort" />
+            <input class="btn-danger" type="button" value="Kết thúc" onclick="onConfirmAbort" />
+        </div>
+    </div>
+
+    <!-- FINISHED SUMMARY SCREEN -->
+    <div class="screen" elif="{{ phase === 'FINISHED' }}">
+        <text class="done-badge">{{ finishedStatusText }}</text>
+        <text class="plan-title">{{ finishedPlanName }}</text>
+        <text class="summary-stat">{{ finishedSetsText }}</text>
+        <text class="sub-text">Thời gian: {{ finishedDurationText }}</text>
+        <text class="sync-text">{{ syncHintText }}</text>
+        <input class="btn-primary" type="button" value="Xong" onclick="onResetHome" />
+    </div>
+</div>
