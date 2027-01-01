@@ -3,7 +3,9 @@ package com.stayhealthy.app.services
 import android.content.Context
 
 object SharedGemConfig {
-    const val DEFAULT_SHARED_GEM_URL = "https://gemini.google.com/app"
+    private const val GENERIC_GEMINI_URL = "https://gemini.google.com/app"
+    const val DEFAULT_SHARED_GEM_URL =
+        "https://gemini.google.com/customize/skills/d/16t1YFzqswiOMGXvhdbwKO6uz6-QXWvKf?usp=sharing"
     const val DEFAULT_NUTRITION_PROMPT =
         "Bạn là chuyên gia dinh dưỡng am hiểu ẩm thực Việt Nam. " +
             "Khi tôi gửi ảnh bữa ăn (có thể kèm ghi chú khẩu phần), hãy ước lượng tổng Protein, Carbs, Fat (đơn vị gram, làm tròn số nguyên). " +
@@ -16,7 +18,11 @@ object SharedGemConfig {
     fun getUrl(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val saved = prefs.getString(KEY_SHARED_GEM_URL, null)?.trim()
-        return if (saved.isNullOrEmpty()) DEFAULT_SHARED_GEM_URL else saved
+        return if (saved.isNullOrEmpty() || saved == GENERIC_GEMINI_URL) {
+            DEFAULT_SHARED_GEM_URL
+        } else {
+            saved
+        }
     }
 
     fun saveUrl(context: Context, url: String) {
@@ -29,6 +35,6 @@ object SharedGemConfig {
 
     fun isCustomGemConfigured(url: String): Boolean {
         val trimmed = url.trim()
-        return trimmed.isNotEmpty() && trimmed != DEFAULT_SHARED_GEM_URL
+        return trimmed.isNotEmpty() && trimmed != GENERIC_GEMINI_URL
     }
 }
