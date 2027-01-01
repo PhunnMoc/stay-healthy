@@ -1,6 +1,9 @@
 package com.stayhealthy.app.ui
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -257,7 +260,16 @@ fun NutritionTab(
 
                     Button(
                         onClick = {
-                            val gemService = SharedGemNutritionService(SharedGemConfig.getUrl(context))
+                            val gemUrl = SharedGemConfig.getUrl(context)
+                            if (!SharedGemConfig.isCustomGemConfigured(gemUrl)) {
+                                copyTextToClipboard(
+                                    context = context,
+                                    label = "Stay Healthy Nutrition Prompt",
+                                    text = SharedGemConfig.DEFAULT_NUTRITION_PROMPT,
+                                )
+                                onShowMessage("Đã copy sẵn prompt mẫu — dán kèm ảnh bữa ăn vào Gemini!")
+                            }
+                            val gemService = SharedGemNutritionService(gemUrl)
                             try {
                                 context.startActivity(gemService.buildOpenGemIntent())
                             } catch (_: ActivityNotFoundException) {
@@ -295,21 +307,37 @@ fun NutritionTab(
                         Text("2. Dán kết quả từ Gemini")
                     }
 
-                    TextButton(
-                        onClick = {
-                            pendingMealDraft = MealMacroInput(
-                                mealName = "",
-                                protein = 0,
-                                carbs = 0,
-                                fat = 0,
-                                calories = 0,
-                            )
-                            showConfirmSheet = true
-                        },
-                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Text("Nhập tay dự phòng")
+                        TextButton(
+                            onClick = {
+                                copyTextToClipboard(
+                                    context = context,
+                                    label = "Stay Healthy Nutrition Prompt",
+                                    text = SharedGemConfig.DEFAULT_NUTRITION_PROMPT,
+                                )
+                                onShowMessage("Đã copy prompt mẫu để dán vào Gemini hoặc tạo Shared Gem.")
+                            },
+                        ) {
+                            Text("Copy prompt mẫu")
+                        }
+                        TextButton(
+                            onClick = {
+                                pendingMealDraft = MealMacroInput(
+                                    mealName = "",
+                                    protein = 0,
+                                    carbs = 0,
+                                    fat = 0,
+                                    calories = 0,
+                                )
+                                showConfirmSheet = true
+                            },
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Text("Nhập tay")
+                        }
                     }
                 }
             }
@@ -551,4 +579,9 @@ private fun MealConfirmBottomSheetContent(
 
         Spacer(modifier = Modifier.height(16.dp))
     }
+}
+
+private fun copyTextToClipboard(context: Context, label: String, text: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
 }

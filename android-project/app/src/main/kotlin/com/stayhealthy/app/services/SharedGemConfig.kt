@@ -4,6 +4,12 @@ import android.content.Context
 
 object SharedGemConfig {
     const val DEFAULT_SHARED_GEM_URL = "https://gemini.google.com/app"
+    const val DEFAULT_NUTRITION_PROMPT =
+        "Bạn là chuyên gia dinh dưỡng am hiểu ẩm thực Việt Nam. " +
+            "Khi tôi gửi ảnh bữa ăn (có thể kèm ghi chú khẩu phần), hãy ước lượng tổng Protein, Carbs, Fat (đơn vị gram, làm tròn số nguyên). " +
+            "KHÔNG giải thích dài dòng, chỉ trả về duy nhất 1 dòng theo đúng cấu trúc:\n" +
+            "MACRO|Tên món ăn ngắn gọn|P:số|C:số|F:số"
+
     private const val PREFS_NAME = "stay_healthy_prefs"
     private const val KEY_SHARED_GEM_URL = "shared_gem_url"
 
@@ -19,5 +25,10 @@ object SharedGemConfig {
             .edit()
             .putString(KEY_SHARED_GEM_URL, normalized)
             .apply()
+    }
+
+    fun isCustomGemConfigured(url: String): Boolean {
+        val trimmed = url.trim()
+        return trimmed.isNotEmpty() && trimmed != DEFAULT_SHARED_GEM_URL
     }
 }
